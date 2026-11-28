@@ -14,6 +14,7 @@ import com.wavecue.core.data.repo.SettingsRepository
 import com.wavecue.core.model.AppSettings
 import com.wavecue.core.model.FlagItem
 import com.wavecue.core.model.NoteItem
+import com.wavecue.core.model.SegmentPlayback
 import com.wavecue.core.model.SilenceRegion
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -123,6 +124,19 @@ class PlayerViewModel @Inject constructor(
     fun previous() = controller.previous()
     fun seekTo(ms: Long) = controller.seekTo(ms)
     fun seekBy(deltaMs: Long) = controller.seekBy(deltaMs)
+
+    /** Plays the flagged segments of the current track in random order. */
+    fun playSegmentsShuffled() {
+        val item = current.value ?: return
+        val durationMs = media.value?.durationMs ?: track.value?.durationMs ?: return
+        val segments = SegmentPlayback.shuffled(SegmentPlayback.segments(flags.value, durationMs))
+        if (segments.isEmpty()) return
+        controller.playQueue(
+            segments.map { item.copy(startMs = it.startMs, endMs = it.endMs) },
+            0,
+            "Segments shuffled",
+        )
+    }
 
     fun addFlagAtPlayhead(title: String) {
         val trackId = current.value?.trackId ?: return

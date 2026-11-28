@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -376,6 +377,7 @@ fun PlayerScreen(
                     }
                     1 -> FlagList(
                         flags = flags,
+                        onShuffle = viewModel::playSegmentsShuffled,
                         onSelect = {
                             editingFlag = it
                             showFlagSheet = true
@@ -606,74 +608,89 @@ private fun TransportRow(
 @Composable
 private fun FlagList(
     flags: List<FlagItem>,
+    onShuffle: () -> Unit,
     onSelect: (FlagItem) -> Unit,
     onSeek: (FlagItem) -> Unit,
     onDelete: (FlagItem) -> Unit,
     onAdd: () -> Unit,
 ) {
-    if (flags.isEmpty()) {
-        EmptyState(
-            icon = Icons.Filled.Flag,
-            title = "No segments yet",
-            message = "Flag the playhead, or scan the track for silent gaps and accept the ones you want.",
-            actionLabel = "Add a flag",
-            onAction = onAdd,
-        )
-        return
-    }
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(vertical = 6.dp),
-    ) {
-        items(flags, key = { it.id }) { flag ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable { onSelect(flag) }
-                    .padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+    Column(Modifier.fillMaxSize()) {
+        Button(
+            onClick = onShuffle,
+            enabled = flags.isNotEmpty(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .testTag(TestTags.SegmentsShuffle),
+        ) {
+            Text("Shuffle segments")
+        }
+        Spacer(Modifier.height(8.dp))
+
+        if (flags.isEmpty()) {
+            EmptyState(
+                icon = Icons.Filled.Flag,
+                title = "No segments yet",
+                message = "Flag the playhead, or scan the track for silent gaps and accept the ones you want.",
+                actionLabel = "Add a flag",
+                onAction = onAdd,
+            )
+        } else {
+            LazyColumn(
+                Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = PaddingValues(vertical = 6.dp),
             ) {
-                Text(
-                    text = TimeFormat.timecode(flag.timeMs),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 12.sp,
-                    ),
-                    color = WaveCueColors.Secondary,
-                    modifier = Modifier.width(84.dp),
-                )
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = flag.title,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = WaveCueColors.TextPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (flag.automatic) {
+                items(flags, key = { it.id }) { flag ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelect(flag) }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Text(
-                            "auto-detected",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = WaveCueColors.TextSecondary,
+                            text = TimeFormat.timecode(flag.timeMs),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 12.sp,
+                            ),
+                            color = WaveCueColors.Secondary,
+                            modifier = Modifier.width(84.dp),
                         )
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = flag.title,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = WaveCueColors.TextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (flag.automatic) {
+                                Text(
+                                    "auto-detected",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = WaveCueColors.TextSecondary,
+                                )
+                            }
+                        }
+                        IconButton(onClick = { onSeek(flag) }) {
+                            Icon(
+                                Icons.Filled.PlayCircle,
+                                contentDescription = "Play from flag",
+                                tint = WaveCueColors.Primary,
+                            )
+                        }
+                        IconButton(onClick = { onDelete(flag) }) {
+                            Icon(
+                                Icons.Filled.Delete,
+                                contentDescription = "Delete flag",
+                                tint = WaveCueColors.TextSecondary,
+                            )
+                        }
                     }
-                }
-                IconButton(onClick = { onSeek(flag) }) {
-                    Icon(
-                        Icons.Filled.PlayCircle,
-                        contentDescription = "Play from flag",
-                        tint = WaveCueColors.Primary,
-                    )
-                }
-                IconButton(onClick = { onDelete(flag) }) {
-                    Icon(
-                        Icons.Filled.Delete,
-                        contentDescription = "Delete flag",
-                        tint = WaveCueColors.TextSecondary,
-                    )
+                    HorizontalDivider(color = WaveCueColors.Outline.copy(alpha = 0.35f))
                 }
             }
-            HorizontalDivider(color = WaveCueColors.Outline.copy(alpha = 0.35f))
         }
     }
 }

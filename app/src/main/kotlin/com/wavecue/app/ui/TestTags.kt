@@ -33,6 +33,7 @@ object TestTags {
     const val FlagTime = "flag.time"
     const val FlagSave = "flag.save"
     const val FlagDelete = "flag.delete"
+    const val SegmentsShuffle = "segments.shuffle"
 
     const val NoteBody = "note.body"
     const val NoteTime = "note.time"

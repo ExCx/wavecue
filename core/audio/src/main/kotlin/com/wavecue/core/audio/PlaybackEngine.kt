@@ -60,6 +60,9 @@ class PlaybackEngine(context: Context) {
     private var channels = 1
     private var totalFrames = 0L
     private var baseFrame = 0L
+    // Bounded playback window used for segments. The whole file is the default.
+    private var windowStartFrame = 0L
+    private var windowEndFrame = Long.MAX_VALUE
     private var chunk = FloatArray(0)
     private var chunkFrames = 0
     private var needsRefill = false
@@ -85,8 +88,14 @@ class PlaybackEngine(context: Context) {
         config = newConfig
     }
 
-    fun load(uri: Uri, displayName: String, autoPlay: Boolean = true) {
-        commands.put(Command.Load(uri, displayName, autoPlay))
+    fun load(
+        uri: Uri,
+        displayName: String,
+        autoPlay: Boolean = true,
+        startMs: Long = 0L,
+        endMs: Long? = null,
+    ) {
+        commands.put(Command.Load(uri, displayName, autoPlay, startMs, endMs))
     }
 
     fun play() {
@@ -161,10 +170,20 @@ class PlaybackEngine(context: Context) {
             frameRate = newSource.sampleRate
             channels = newSource.channelCount
             totalFrames = newSource.durationFrames
-            baseFrame = 0L
+            windowStartFrame = msToFrames(command.startMs).let {
+                if (totalFrames > 0) it.coerceIn(0, totalFrames) else it.coerceAtLeast(0)
+            }
+            windowEndFrame = if (command.endMs == null) {
+                if (totalFrames > 0) totalFrames else Long.MAX_VALUE
+            } else {
+                val end = msToFrames(command.endMs)
+                if (totalFrames > 0) end.coerceIn(windowStartFrame + 1, totalFrames)
+                else maxOf(end, windowStartFrame + 1)
+            }
+            baseFrame = windowStartFrame
             chunkFrames = 2048
             chunk = FloatArray(chunkFrames * channels)
-            newSource.seekToFrame(0)
+            newSource.seekToFrame(windowStartFrame)
             prefill()
             needsRefill = false
             _media.value = LoadedMedia(
@@ -265,7 +284,7 @@ class PlaybackEngine(context: Context) {
         }
         val target = msToFrames(positionMs).let {
             if (totalFrames > 0) it.coerceIn(0, totalFrames) else it.coerceAtLeast(0)
-        }
+        }.coerceIn(windowStartFrame, windowEndFrame)
         src.seekToFrame(target)
         baseFrame = target
         prefill()
@@ -284,8 +303,13 @@ class PlaybackEngine(context: Context) {
     private fun decodeOneChunk() {
         val src = source ?: return
         val out = output ?: return
+        val remaining = framesUntilWindowEnd()
+        if (remaining <= 0L) {
+            finishTrack()
+            return
+        }
         val framesRead = try {
-            src.readFloat(chunk, chunkFrames)
+            src.readFloat(chunk, minOf(chunkFrames.toLong(), remaining).toInt())
         } catch (t: Throwable) {
             fail(t.message ?: "Decode failed")
             return
@@ -337,10 +361,12 @@ class PlaybackEngine(context: Context) {
         } catch (_: Exception) {
             // ignore
         }
-        if (totalFrames > 0) {
-            baseFrame = totalFrames
-            _positionMs.value = framesToMs(totalFrames)
+        baseFrame = when {
+            windowEndFrame != Long.MAX_VALUE -> windowEndFrame
+            totalFrames > 0 -> totalFrames
+            else -> baseFrame
         }
+        _positionMs.value = framesToMs(baseFrame)
         _state.value = PlaybackState.ENDED
         publishDiagnostics()
         _events.tryEmit(EngineEvent.TrackEnded)
@@ -351,7 +377,10 @@ class PlaybackEngine(context: Context) {
         val out = output ?: return
         if (channels <= 0 || frameRate <= 0) return
         val desired = (frameRate.toLong() * config.bufferMs / 1000).toInt().coerceAtLeast(frameRate / 20)
-        val target = minOf(desired, out.capacityFrames.coerceAtLeast(1))
+        // Never prefill past the segment end, or the output would keep playing
+        // audio that belongs to the next segment.
+        val allowed = framesUntilWindowEnd().coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        val target = minOf(desired, out.capacityFrames.coerceAtLeast(1), allowed)
         var filled = 0
         var stalls = 0
         while (filled < target && !closing) {
@@ -425,6 +454,9 @@ class PlaybackEngine(context: Context) {
         return (baseFrame + presented).coerceAtLeast(0)
     }
 
+    private fun framesUntilWindowEnd(): Long =
+        (windowEndFrame - currentFramePosition()).coerceAtLeast(0L)
+
     private fun framesToMs(frames: Long): Long =
         if (frameRate > 0) frames * 1000 / frameRate else 0L
 
@@ -456,13 +488,21 @@ class PlaybackEngine(context: Context) {
         frameRate = 0
         totalFrames = 0
         baseFrame = 0
+        windowStartFrame = 0
+        windowEndFrame = Long.MAX_VALUE
         chunk = FloatArray(0)
         chunkFrames = 0
         needsRefill = false
     }
 
     private sealed interface Command {
-        data class Load(val uri: Uri, val displayName: String, val autoPlay: Boolean) : Command
+        data class Load(
+            val uri: Uri,
+            val displayName: String,
+            val autoPlay: Boolean,
+            val startMs: Long,
+            val endMs: Long?,
+        ) : Command
         data object Play : Command
         data object Pause : Command
         data class Seek(val positionMs: Long) : Command

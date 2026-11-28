@@ -246,7 +246,13 @@ class PlaybackController @Inject constructor(
     private fun playCurrent() {
         val item = current.value ?: return
         requestFocus()
-        engine.load(Uri.parse(item.uri), item.name, autoPlay = true)
+        engine.load(
+            uri = Uri.parse(item.uri),
+            displayName = item.name,
+            autoPlay = true,
+            startMs = item.startMs,
+            endMs = item.endMs,
+        )
         PlaybackService.start(context)
     }
 

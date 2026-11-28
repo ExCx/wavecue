@@ -5,6 +5,9 @@ data class QueueItem(
     val trackId: Long,
     val uri: String,
     val name: String,
+    /** Optional playback window; [endMs] of null means play to the end of the file. */
+    val startMs: Long = 0L,
+    val endMs: Long? = null,
 )
 
 data class TrackInfo(

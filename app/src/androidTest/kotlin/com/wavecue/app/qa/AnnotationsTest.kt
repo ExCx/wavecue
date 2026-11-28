@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.wavecue.app.testing.TestHarness
 import com.wavecue.app.ui.TestTags
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -58,5 +59,26 @@ class AnnotationsTest : QaTest() {
         waitUntilText("Check the low end", 10_000)
         waitUntilText("0:10.000", 10_000)
         assertEquals(listOf("Check the low end"), TestHarness.noteBodies(context))
+    }
+
+    @Test
+    fun segmentsCanBePlayedInShuffledOrder() {
+        playTrack(TRACK_OPENING)
+
+        addFlag("Intro", "0:02.000")
+        addFlag("Verse", "0:06.000")
+        openSegmentsTab()
+        waitForTag(TestTags.SegmentsShuffle)
+
+        clickTag(TestTags.SegmentsShuffle)
+
+        waitUntilText("Segments shuffled", 10_000)
+        waitUntil(10_000) {
+            val queue = TestHarness.queueItems(context)
+            queue.size == 2 && queue.all { it.endMs != null }
+        }
+        val queue = TestHarness.queueItems(context)
+        assertEquals(setOf(2_000L, 6_000L), queue.map { it.startMs }.toSet())
+        assertTrue(queue.all { it.endMs!! > it.startMs })
     }
 }

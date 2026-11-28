@@ -83,6 +83,9 @@ object TestHarness {
     fun isPlaying(context: Context): Boolean =
         entry(context).controller().state.value == PlaybackState.PLAYING
 
+    fun queueItems(context: Context): List<com.wavecue.core.model.QueueItem> =
+        entry(context).controller().queue.value
+
     fun currentTrackName(context: Context): String? =
         entry(context).controller().current.value?.name
 }
