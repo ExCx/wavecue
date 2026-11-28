@@ -6,33 +6,31 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Forward5
 import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.NoteAlt
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -44,20 +42,18 @@ import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,10 +64,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -82,8 +76,10 @@ import com.wavecue.app.ui.components.EmptyState
 import com.wavecue.app.ui.components.InfoRow
 import com.wavecue.app.ui.components.MetaChip
 import com.wavecue.app.ui.theme.WaveCueColors
+import com.wavecue.core.model.AppSettings
 import com.wavecue.core.model.FlagItem
 import com.wavecue.core.model.NoteItem
+import com.wavecue.core.model.PlaybackDiagnostics
 import com.wavecue.core.model.PlaybackState
 import com.wavecue.core.model.TimeFormat
 import kotlin.math.max
@@ -176,208 +172,207 @@ fun PlayerScreen(
                             .padding(horizontal = 16.dp)
                             .padding(top = 10.dp)
                     ) {
-            TrackHeader(
-                title = track?.name ?: media?.name ?: "Nothing loaded",
-                queueLabel = queueLabel,
-                codec = media?.codec ?: track?.codec,
-                sampleRate = media?.sampleRate ?: track?.sampleRate ?: 0,
-                bitDepth = media?.bitDepth ?: track?.bitDepth ?: 0,
-                channels = media?.channelCount ?: track?.channelCount ?: 0,
-            )
-
-            Spacer(Modifier.height(12.dp))
-            Surface(
-                color = WaveCueColors.Surface,
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, WaveCueColors.Outline.copy(alpha = 0.8f)),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(Modifier.padding(10.dp)) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(150.dp)
-                            .testTag(TestTags.PlayerWaveform),
-                    ) {
-                        WaveformView(
-                            waveform = waveform,
-                            durationMs = timelineMs,
-                            positionMs = positionMs,
-                            flags = flags,
-                            notes = notes,
-                            pendingSilence = pendingSilence,
-                            viewport = viewport,
-                            playing = playbackState == PlaybackState.PLAYING,
-                            followPlayhead = settings.followPlayhead,
-                            onSeek = viewModel::seekTo,
-                            onFlagTap = {
-                                editingFlag = it
-                                showFlagSheet = true
-                            },
-                            onNoteTap = {
-                                editingNote = it
-                                showNoteSheet = true
-                            },
-                            modifier = Modifier.fillMaxSize(),
+                        TrackHeader(
+                            title = track?.name ?: media?.name ?: "Nothing loaded",
+                            queueLabel = queueLabel,
+                            codec = media?.codec ?: track?.codec,
+                            sampleRate = media?.sampleRate ?: track?.sampleRate ?: 0,
+                            bitDepth = media?.bitDepth ?: track?.bitDepth ?: 0,
+                            channels = media?.channelCount ?: track?.channelCount ?: 0,
                         )
-                        if (waveform == null) {
-                            Column(
-                                Modifier.fillMaxSize(),
-                                verticalArrangement = Arrangement.Center,
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                if (progress != null) {
-                                    CircularProgressIndicator(
-                                        progress = { progress ?: 0f },
-                                        modifier = Modifier.size(28.dp),
-                                        strokeWidth = 2.dp,
+
+                        Spacer(Modifier.height(12.dp))
+                        Surface(
+                            color = WaveCueColors.Surface,
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, WaveCueColors.Outline.copy(alpha = 0.8f)),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(Modifier.padding(10.dp)) {
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(150.dp)
+                                        .testTag(TestTags.PlayerWaveform),
+                                ) {
+                                    WaveformView(
+                                        waveform = waveform,
+                                        durationMs = timelineMs,
+                                        positionMs = positionMs,
+                                        flags = flags,
+                                        notes = notes,
+                                        pendingSilence = pendingSilence,
+                                        viewport = viewport,
+                                        playing = playbackState == PlaybackState.PLAYING,
+                                        followPlayhead = settings.followPlayhead,
+                                        onSeek = viewModel::seekTo,
+                                        onFlagTap = {
+                                            editingFlag = it
+                                            showFlagSheet = true
+                                        },
+                                        onNoteTap = {
+                                            editingNote = it
+                                            showNoteSheet = true
+                                        },
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                    if (waveform == null) {
+                                        Column(
+                                            Modifier.fillMaxSize(),
+                                            verticalArrangement = Arrangement.Center,
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                        ) {
+                                            if (progress != null) {
+                                                CircularProgressIndicator(
+                                                    progress = { progress ?: 0f },
+                                                    modifier = Modifier.size(28.dp),
+                                                    strokeWidth = 2.dp,
+                                                    color = WaveCueColors.Primary,
+                                                )
+                                                Spacer(Modifier.height(8.dp))
+                                                Text(
+                                                    "Analysing ${((progress ?: 0f) * 100).toInt()}%",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = WaveCueColors.TextSecondary,
+                                                )
+                                            } else if (current != null) {
+                                                Text(
+                                                    "Waveform unavailable",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = WaveCueColors.TextSecondary,
+                                                )
+                                                TextButton(onClick = viewModel::retryAnalysis) { Text("Retry") }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = TimeFormat.timecode(viewportStartMs(timelineMs, viewport)),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = WaveCueColors.TextSecondary,
+                                        modifier = Modifier.testTag(TestTags.ViewportStart),
+                                    )
+                                    Spacer(Modifier.weight(1f))
+                                    Text(
+                                        text = "${viewport.zoom.toInt().coerceAtLeast(1)}x",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = WaveCueColors.TextSecondary,
+                                        modifier = Modifier.testTag(TestTags.ZoomLabel),
+                                    )
+                                    IconButton(
+                                        onClick = { viewport.zoomOut((positionMs.toFloat() / timelineMs.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)) },
+                                        enabled = viewport.zoom > 1f,
+                                        modifier = Modifier.testTag(TestTags.ZoomOut),
+                                    ) {
+                                        Icon(Icons.Filled.ZoomOut, contentDescription = "Zoom out")
+                                    }
+                                    IconButton(
+                                        onClick = { viewport.zoomIn((positionMs.toFloat() / timelineMs.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)) },
+                                        enabled = viewport.zoom < viewport.maxZoom,
+                                        modifier = Modifier.testTag(TestTags.ZoomIn),
+                                    ) {
+                                        Icon(Icons.Filled.ZoomIn, contentDescription = "Zoom in")
+                                    }
+                                    TextButton(
+                                        onClick = { viewport.fit() },
+                                        modifier = Modifier.testTag(TestTags.ZoomFit),
+                                    ) { Text("Fit") }
+                                    if (viewport.suspendFollow) {
+                                        TextButton(onClick = { viewport.resumeFollow() }) {
+                                            Text("Follow", color = WaveCueColors.Secondary)
+                                        }
+                                    }
+                                }
+
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = TimeFormat.timecode(positionMs),
+                                        style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace),
                                         color = WaveCueColors.Primary,
+                                        modifier = Modifier.testTag(TestTags.PlayerPosition),
                                     )
-                                    Spacer(Modifier.height(8.dp))
                                     Text(
-                                        "Analysing ${((progress ?: 0f) * 100).toInt()}%",
-                                        style = MaterialTheme.typography.labelSmall,
+                                        text = " / ${TimeFormat.timecode(timelineMs)}",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                                         color = WaveCueColors.TextSecondary,
+                                        modifier = Modifier.testTag(TestTags.PlayerDuration),
                                     )
-                                } else if (current != null) {
+                                    Spacer(Modifier.weight(1f))
                                     Text(
-                                        "Waveform unavailable",
+                                        "drag to pan · pinch to zoom",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = WaveCueColors.TextSecondary,
+                                        color = WaveCueColors.TextSecondary.copy(alpha = 0.7f),
                                     )
-                                    TextButton(onClick = viewModel::retryAnalysis) { Text("Retry") }
                                 }
                             }
                         }
-                    }
 
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = TimeFormat.timecode(viewportStartMs(timelineMs, viewport)),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = WaveCueColors.TextSecondary,
-                            modifier = Modifier.testTag(TestTags.ViewportStart),
+                        Spacer(Modifier.height(8.dp))
+                        TransportRow(
+                            state = playbackState,
+                            onPrevious = viewModel::previous,
+                            onBack5 = { viewModel.seekBy(-5_000) },
+                            onToggle = viewModel::toggle,
+                            onForward5 = { viewModel.seekBy(5_000) },
+                            onNext = viewModel::next,
                         )
-                        Spacer(Modifier.weight(1f))
-                        Text(
-                            text = "${viewport.zoom.toInt().coerceAtLeast(1)}x",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = WaveCueColors.TextSecondary,
-                            modifier = Modifier.testTag(TestTags.ZoomLabel),
-                        )
-                        IconButton(
-                            onClick = { viewport.zoomOut((positionMs.toFloat() / timelineMs.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)) },
-                            enabled = viewport.zoom > 1f,
-                            modifier = Modifier.testTag(TestTags.ZoomOut),
+
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            Icon(Icons.Filled.ZoomOut, contentDescription = "Zoom out")
+                            AssistChip(
+                                onClick = {
+                                    editingFlag = null
+                                    showFlagSheet = true
+                                },
+                                label = { Text("Flag here") },
+                                leadingIcon = { Icon(Icons.Filled.Add, null, Modifier.size(16.dp)) },
+                                enabled = current != null,
+                                colors = AssistChipDefaults.assistChipColors(
+                                    labelColor = WaveCueColors.TextPrimary,
+                                ),
+                            )
+                            AssistChip(
+                                onClick = {
+                                    editingNote = null
+                                    showNoteSheet = true
+                                },
+                                label = { Text("Note here") },
+                                leadingIcon = { Icon(Icons.Filled.NoteAlt, null, Modifier.size(16.dp)) },
+                                enabled = current != null,
+                                colors = AssistChipDefaults.assistChipColors(
+                                    labelColor = WaveCueColors.TextPrimary,
+                                ),
+                            )
+                            AssistChip(
+                                onClick = {
+                                    viewModel.detectSilence()
+                                    reviewSilence = true
+                                },
+                                label = { Text(if (detecting) "Scanning…" else "Find gaps") },
+                                leadingIcon = { Icon(Icons.Filled.GraphicEq, null, Modifier.size(16.dp)) },
+                                enabled = waveform != null && !detecting,
+                                colors = AssistChipDefaults.assistChipColors(
+                                    labelColor = WaveCueColors.TextPrimary,
+                                ),
+                            )
+                            AssistChip(
+                                onClick = {
+                                    val name = (track?.name ?: "track").substringBeforeLast('.')
+                                        .replace(Regex("[^A-Za-z0-9 _-]"), "_")
+                                    exportNotes.launch("$name-notes.md")
+                                },
+                                label = { Text("Export notes") },
+                                leadingIcon = { Icon(Icons.Filled.FileDownload, null, Modifier.size(16.dp)) },
+                                enabled = current != null,
+                                colors = AssistChipDefaults.assistChipColors(
+                                    labelColor = WaveCueColors.TextPrimary,
+                                ),
+                            )
                         }
-                        IconButton(
-                            onClick = { viewport.zoomIn((positionMs.toFloat() / timelineMs.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)) },
-                            enabled = viewport.zoom < viewport.maxZoom,
-                            modifier = Modifier.testTag(TestTags.ZoomIn),
-                        ) {
-                            Icon(Icons.Filled.ZoomIn, contentDescription = "Zoom in")
-                        }
-                        TextButton(
-                            onClick = { viewport.fit() },
-                            modifier = Modifier.testTag(TestTags.ZoomFit),
-                        ) { Text("Fit") }
-                        if (viewport.suspendFollow) {
-                            TextButton(onClick = { viewport.resumeFollow() }) {
-                                Text("Follow", color = WaveCueColors.Secondary)
-                            }
-                        }
-                    }
-
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = TimeFormat.timecode(positionMs),
-                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace),
-                            color = WaveCueColors.Primary,
-                            modifier = Modifier.testTag(TestTags.PlayerPosition),
-                        )
-                        Text(
-                            text = " / ${TimeFormat.timecode(timelineMs)}",
-                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
-                            color = WaveCueColors.TextSecondary,
-                            modifier = Modifier.testTag(TestTags.PlayerDuration),
-                        )
-                        Spacer(Modifier.weight(1f))
-                        Text(
-                            "drag to pan · pinch to zoom",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = WaveCueColors.TextSecondary.copy(alpha = 0.7f),
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(8.dp))
-            TransportRow(
-                state = playbackState,
-                onPrevious = viewModel::previous,
-                onBack5 = { viewModel.seekBy(-5_000) },
-                onToggle = viewModel::toggle,
-                onForward5 = { viewModel.seekBy(5_000) },
-                onNext = viewModel::next,
-            )
-
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                AssistChip(
-                    onClick = {
-                        editingFlag = null
-                        showFlagSheet = true
-                    },
-                    label = { Text("Flag here") },
-                    leadingIcon = { Icon(Icons.Filled.Add, null, Modifier.size(16.dp)) },
-                    enabled = current != null,
-                    colors = AssistChipDefaults.assistChipColors(
-                        labelColor = WaveCueColors.TextPrimary,
-                    ),
-                )
-                AssistChip(
-                    onClick = {
-                        editingNote = null
-                        showNoteSheet = true
-                    },
-                    label = { Text("Note here") },
-                    leadingIcon = { Icon(Icons.Filled.NoteAlt, null, Modifier.size(16.dp)) },
-                    enabled = current != null,
-                    colors = AssistChipDefaults.assistChipColors(
-                        labelColor = WaveCueColors.TextPrimary,
-                    ),
-                )
-                AssistChip(
-                    onClick = {
-                        viewModel.detectSilence()
-                        reviewSilence = true
-                    },
-                    label = { Text(if (detecting) "Scanning…" else "Find gaps") },
-                    leadingIcon = { Icon(Icons.Filled.GraphicEq, null, Modifier.size(16.dp)) },
-                    enabled = waveform != null && !detecting,
-                    colors = AssistChipDefaults.assistChipColors(
-                        labelColor = WaveCueColors.TextPrimary,
-                    ),
-                )
-                AssistChip(
-                    onClick = {
-                        val name = (track?.name ?: "track").substringBeforeLast('.')
-                            .replace(Regex("[^A-Za-z0-9 _-]"), "_")
-                        exportNotes.launch("$name-notes.md")
-                    },
-                    label = { Text("Export notes") },
-                    leadingIcon = { Icon(Icons.Filled.FileDownload, null, Modifier.size(16.dp)) },
-                    enabled = current != null,
-                    colors = AssistChipDefaults.assistChipColors(
-                        labelColor = WaveCueColors.TextPrimary,
-                    ),
-                )
-            }
-
                     }
                     1 -> FlagList(
                         flags = flags,
@@ -416,7 +411,8 @@ fun PlayerScreen(
                         onOpenLibrary = onOpenLibrary,
                     )
                 }
-            }        }
+            }
+        }
 
         SnackbarHost(
             hostState = snackbar,
@@ -627,7 +623,7 @@ private fun FlagList(
     }
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 6.dp),
+        contentPadding = PaddingValues(vertical = 6.dp),
     ) {
         items(flags, key = { it.id }) { flag ->
             Row(
@@ -702,7 +698,7 @@ private fun NoteList(
     }
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 6.dp),
+        contentPadding = PaddingValues(vertical = 6.dp),
     ) {
         items(notes, key = { it.id }) { note ->
             Row(
@@ -749,8 +745,8 @@ private fun NoteList(
 
 @Composable
 private fun DiagnosticsPanel(
-    diagnostics: com.wavecue.core.model.PlaybackDiagnostics,
-    settings: com.wavecue.core.model.AppSettings,
+    diagnostics: PlaybackDiagnostics,
+    settings: AppSettings,
     trackCodec: String,
     trackRate: Int,
     trackBitDepth: Int,
@@ -760,7 +756,7 @@ private fun DiagnosticsPanel(
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp),
+        contentPadding = PaddingValues(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
