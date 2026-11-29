@@ -92,6 +92,9 @@ interface FlagDao {
 
     @Query("DELETE FROM flags WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Query("DELETE FROM flags WHERE trackId = :trackId AND automatic = 1")
+    suspend fun deleteAutomaticForTrack(trackId: Long)
 }
 
 @Dao

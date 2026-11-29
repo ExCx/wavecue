@@ -3,6 +3,7 @@ package com.wavecue.app.ui.player
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Forward5
@@ -63,6 +65,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
@@ -99,6 +102,7 @@ fun PlayerScreen(
     val flags by viewModel.flags.collectAsStateWithLifecycle()
     val orderedFlags by viewModel.orderedFlags.collectAsStateWithLifecycle()
     val segmentsShuffled by viewModel.segmentsShuffled.collectAsStateWithLifecycle()
+    val currentSliceStartMs by viewModel.currentSliceStartMs.collectAsStateWithLifecycle()
     val notes by viewModel.notes.collectAsStateWithLifecycle()
     val pendingSilence by viewModel.pendingSilence.collectAsStateWithLifecycle()
     val detecting by viewModel.detecting.collectAsStateWithLifecycle()
@@ -301,7 +305,7 @@ fun PlayerScreen(
                             }
                         }
 
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(12.dp))
                         TransportRow(
                             state = playbackState,
                             onPrevious = viewModel::previous,
@@ -310,6 +314,7 @@ fun PlayerScreen(
                             onForward5 = { viewModel.seekBy(5_000) },
                             onNext = viewModel::next,
                         )
+                        Spacer(Modifier.height(12.dp))
 
                         Row(
                             Modifier.fillMaxWidth(),
@@ -362,6 +367,7 @@ fun PlayerScreen(
                         flags = orderedFlags,
                         hasFlags = flags.isNotEmpty(),
                         shuffled = segmentsShuffled,
+                        currentStartMs = currentSliceStartMs,
                         scrollToTopKey = segmentsShuffled,
                         onShuffle = viewModel::toggleSegmentsShuffle,
                         onSelect = {
@@ -605,6 +611,7 @@ private fun FlagList(
     flags: List<FlagItem>,
     hasFlags: Boolean,
     shuffled: Boolean,
+    currentStartMs: Long?,
     scrollToTopKey: Boolean,
     onShuffle: () -> Unit,
     onSelect: (FlagItem) -> Unit,
@@ -632,22 +639,29 @@ private fun FlagList(
             EmptyState(
                 icon = Icons.Filled.Flag,
                 title = "No slices yet",
-                message = "Flag the playhead, or scan the track for silent gaps and accept the ones you want.",
-                actionLabel = "Add a flag",
+                message = "Name a slice at the playhead, or scan the track for silent gaps and accept the ones you want.",
+                actionLabel = "Add a slice",
                 onAction = onAdd,
             )
         } else {
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(vertical = 6.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
             ) {
                 items(flags, key = { it.id }) { flag ->
                     Row(
                         Modifier
                             .fillMaxWidth()
+                            .background(
+                                if (flag.timeMs == currentStartMs) {
+                                    WaveCueColors.PrimaryDim.copy(alpha = 0.55f)
+                                } else {
+                                    Color.Transparent
+                                },
+                            )
                             .clickable { onSelect(flag) }
-                            .padding(vertical = 8.dp),
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
@@ -674,6 +688,13 @@ private fun FlagList(
                                     color = WaveCueColors.TextSecondary,
                                 )
                             }
+                        }
+                        IconButton(onClick = { onSelect(flag) }) {
+                            Icon(
+                                Icons.Filled.Edit,
+                                contentDescription = "Rename slice",
+                                tint = WaveCueColors.TextSecondary,
+                            )
                         }
                         IconButton(onClick = { onSeek(flag) }) {
                             Icon(

@@ -114,6 +114,17 @@ class PlayerViewModel @Inject constructor(
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** Start time of the slice that is playing (or under the playhead). */
+    val currentSliceStartMs: StateFlow<Long?> = combine(
+        flags, positionMs, queueLabel, queue, queueIndex,
+    ) { flags, position, label, queue, index ->
+        if (label == LABEL_SHUFFLED || label == LABEL_ORDERED) {
+            queue.getOrNull(index)?.startMs
+        } else {
+            flags.sortedBy { it.timeMs }.lastOrNull { it.timeMs <= position }?.timeMs
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     init {
         viewModelScope.launch {
             current.map { it?.trackId }.distinctUntilChanged().collectLatest { trackId ->
@@ -234,14 +245,15 @@ class PlayerViewModel @Inject constructor(
         val trackId = current.value?.trackId ?: return
         _pendingSilence.value = emptyList()
         viewModelScope.launch {
-            val existing = annotations.flagsOnce(trackId)
-            var startIndex = existing.size + 1
+            // A second detection replaces the generated set; named slices stay.
+            annotations.deleteAutomaticFlags(trackId)
+            val manual = annotations.flagsOnce(trackId)
             // A slice begins at every flag, so keep the audio from the start of
             // the track addressable when gap flags are added automatically.
-            if (existing.none { it.timeMs == 0L }) {
+            if (manual.none { it.timeMs == 0L }) {
                 annotations.addFlag(trackId, 0L, "Start", automatic = true)
             }
-            annotations.addSilenceFlags(trackId, regions, startIndex)
+            annotations.addSilenceFlags(trackId, regions, manual.size + 1)
         }
     }
 

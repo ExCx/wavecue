@@ -73,14 +73,14 @@ fun FlagEditorSheet(
                 .navigationBarsPadding(),
         ) {
             Text(
-                if (initial == null) "New flag" else "Edit flag",
+                if (initial == null) "New slice" else "Edit slice",
                 style = MaterialTheme.typography.titleLarge,
             )
             Spacer(Modifier.height(14.dp))
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
-                label = { Text("Title") },
+                label = { Text("Slice name") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().testTag(TestTags.FlagTitle),
             )

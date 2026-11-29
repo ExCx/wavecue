@@ -79,6 +79,10 @@ data class SilenceRegion(
     val endMs: Long,
 ) {
     val durationMs: Long get() = endMs - startMs
+
+    /** Short gaps are flagged at their midpoint; long ones 2 s before the end. */
+    val flagTimeMs: Long get() =
+        if (durationMs > 4_000L) maxOf(startMs, endMs - 2_000L) else (startMs + endMs) / 2
 }
 
 data class PlaybackDiagnostics(

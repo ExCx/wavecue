@@ -45,9 +45,15 @@ class SilenceDetectionTest : QaTest() {
         openSegmentsTab()
         runCatching { waitUntilText("Slices", 10_000) }
         runCatching { waitUntilText("Gap 1", 10_000) }
-        runCatching { waitUntilText("0:14.5", 10_000) }
+        runCatching { waitUntilText("0:15.0", 10_000) }
         runCatching { waitUntilText("auto-detected", 10_000) }
 
         assertEquals(listOf("Start", "Gap 1"), TestHarness.flagTitles(context))
+
+        // Creating the flags a second time replaces the generated set.
+        compose.onNodeWithText("Gaps").performClick()
+        waitUntilText("Silence detected", 45_000)
+        clickTag(TestTags.SilenceCreate)
+        waitUntil(30_000) { TestHarness.flagTitles(context) == listOf("Start", "Gap 1") }
     }
 }

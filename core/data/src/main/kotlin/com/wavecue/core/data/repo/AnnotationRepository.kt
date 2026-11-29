@@ -85,9 +85,15 @@ class AnnotationRepository @Inject constructor(
         noteDao.delete(id)
     }
 
+    /** Removes flags previously generated from gap detection, keeping named ones. */
+    suspend fun deleteAutomaticFlags(trackId: Long) = withContext(Dispatchers.IO) {
+        flagDao.deleteAutomaticForTrack(trackId)
+    }
+
     /**
-     * Converts accepted silence regions into automatic gap flags placed at the
-     * midpoint of each region. Returns the number of flags created.
+     * Converts accepted silence regions into automatic gap flags. Short gaps get
+     * a flag at their midpoint; gaps longer than four seconds get one two
+     * seconds before the end so the flagged slice covers the lead-out.
      */
     suspend fun addSilenceFlags(
         trackId: Long,
@@ -96,7 +102,7 @@ class AnnotationRepository @Inject constructor(
     ): Int = withContext(Dispatchers.IO) {
         var index = startIndex
         for (region in regions) {
-            val midpoint = (region.startMs + region.endMs) / 2
+            val midpoint = region.flagTimeMs
             flagDao.insert(
                 FlagEntity(
                     trackId = trackId,

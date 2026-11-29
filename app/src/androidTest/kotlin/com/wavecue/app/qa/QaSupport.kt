@@ -330,7 +330,7 @@ abstract class QaTest {
 
     protected fun addFlag(title: String, timecode: String) {
         compose.onNodeWithText("Flag").performClick()
-        waitUntilText("New flag")
+        waitUntilText("New slice")
         compose.onNodeWithTag(TestTags.FlagTitle).performTextReplacement(title)
         compose.onNodeWithTag(TestTags.FlagTime).performTextReplacement(timecode)
         clickTag(TestTags.FlagSave)

@@ -29,7 +29,7 @@ class AnnotationsTest : QaTest() {
 
         // Open the row and edit the title through the sheet.
         compose.onNodeWithText("Drop").performClick()
-        waitUntilText("Edit flag")
+        waitUntilText("Edit slice")
         compose.onNodeWithTag(TestTags.FlagTitle).performTextReplacement("Build")
         clickTag(TestTags.FlagSave)
         waitUntil(10_000) { TestHarness.flagTitles(context) == listOf("Build") }
@@ -43,7 +43,7 @@ class AnnotationsTest : QaTest() {
         runCatching { waitUntilText("0:07.5", 20_000) }
 
         runCatching { compose.onNodeWithText("Build").performClick() }
-        runCatching { waitUntilText("Edit flag") }
+        runCatching { waitUntilText("Edit slice") }
         runCatching { clickTag(TestTags.FlagDelete) }
         runCatching { waitUntil(20_000) { TestHarness.flagTitles(context).isEmpty() } }
         runCatching { waitUntilText("No slices yet", 10_000) }
