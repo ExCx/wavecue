@@ -175,11 +175,28 @@ class PlayerViewModel @Inject constructor(
             if (shuffled) SegmentPlayback.shuffled(it) else it
         }
         if (segments.isEmpty()) return
-        controller.playQueue(
+        controller.setQueue(
             segments.map { item.copy(startMs = it.startMs, endMs = it.endMs) },
             0,
             if (shuffled) LABEL_SHUFFLED else LABEL_ORDERED,
         )
+    }
+
+    /** Plays the slice that starts at the tapped flag, even when paused. */
+    fun playSlice(flag: FlagItem) {
+        val item = current.value ?: return
+        val durationMs = media.value?.durationMs ?: track.value?.durationMs ?: return
+        val segments = SegmentPlayback.segments(flags.value.sortedBy { it.timeMs }, durationMs)
+        val target = segments.firstOrNull { it.startMs == flag.timeMs } ?: return
+        val label = if (segmentsShuffled.value) LABEL_SHUFFLED else LABEL_ORDERED
+        val queueItems = if (queueLabel.value == LABEL_SHUFFLED || queueLabel.value == LABEL_ORDERED) {
+            queue.value
+        } else {
+            segments.map { item.copy(startMs = it.startMs, endMs = it.endMs) }
+        }
+        val index = queueItems.indexOfFirst { it.startMs == target.startMs }
+        if (index < 0) return
+        controller.playQueue(queueItems, index, label)
     }
 
     fun addFlagAtPlayhead(title: String) {

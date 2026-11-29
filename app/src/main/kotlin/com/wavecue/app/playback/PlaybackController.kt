@@ -161,6 +161,15 @@ class PlaybackController @Inject constructor(
         playCurrent()
     }
 
+    /** Sets the active queue without loading or starting playback. */
+    fun setQueue(items: List<QueueItem>, startIndex: Int, label: String?) {
+        if (items.isEmpty()) return
+        val index = startIndex.coerceIn(0, items.lastIndex)
+        _queue.value = items
+        _index.value = index
+        _queueLabel.value = label
+    }
+
     fun playPlaylist(items: List<QueueItem>, startIndex: Int, playlistName: String) {
         playQueue(items, startIndex, "Playlist: $playlistName")
     }

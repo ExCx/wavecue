@@ -1,6 +1,7 @@
 package com.wavecue.app.qa
 
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -27,8 +28,8 @@ class AnnotationsTest : QaTest() {
         runCatching { waitUntilText("0:07.5", 10_000) }
         runCatching { waitUntilText("Drop", 10_000) }
 
-        // Open the row and edit the title through the sheet.
-        compose.onNodeWithText("Drop").performClick()
+        // Rename through the row's edit action; tapping the row plays the slice.
+        compose.onNodeWithContentDescription("Rename slice").performClick()
         waitUntilText("Edit slice")
         compose.onNodeWithTag(TestTags.FlagTitle).performTextReplacement("Build")
         clickTag(TestTags.FlagSave)
@@ -42,7 +43,7 @@ class AnnotationsTest : QaTest() {
         runCatching { waitUntilText("Build", 20_000) }
         runCatching { waitUntilText("0:07.5", 20_000) }
 
-        runCatching { compose.onNodeWithText("Build").performClick() }
+        runCatching { compose.onNodeWithContentDescription("Rename slice").performClick() }
         runCatching { waitUntilText("Edit slice") }
         runCatching { clickTag(TestTags.FlagDelete) }
         runCatching { waitUntil(20_000) { TestHarness.flagTitles(context).isEmpty() } }
@@ -117,5 +118,14 @@ class AnnotationsTest : QaTest() {
         waitUntil(10_000) { TestHarness.queueIndex(context) == 1 }
         clickTag(TestTags.NowPlayingPrevious)
         waitUntil(10_000) { TestHarness.queueIndex(context) == 0 }
+
+        // Tapping a row plays that slice from its flag, even while paused.
+        if (TestHarness.isPlaying(context)) {
+            clickTag(TestTags.TransportToggle)
+            waitUntil(5_000) { !TestHarness.isPlaying(context) }
+        }
+        compose.onNodeWithText("Verse").performClick()
+        waitUntil(10_000) { TestHarness.isPlaying(context) }
+        assertEquals(1, TestHarness.queueIndex(context))
     }
 }

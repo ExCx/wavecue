@@ -370,11 +370,11 @@ fun PlayerScreen(
                         currentStartMs = currentSliceStartMs,
                         scrollToTopKey = segmentsShuffled,
                         onShuffle = viewModel::toggleSegmentsShuffle,
-                        onSelect = {
+                        onPlay = viewModel::playSlice,
+                        onRename = {
                             editingFlag = it
                             showFlagSheet = true
                         },
-                        onSeek = { viewModel.seekTo(it.timeMs) },
                         onDelete = { viewModel.deleteFlag(it.id) },
                         onAdd = {
                             editingFlag = null
@@ -614,8 +614,8 @@ private fun FlagList(
     currentStartMs: Long?,
     scrollToTopKey: Boolean,
     onShuffle: () -> Unit,
-    onSelect: (FlagItem) -> Unit,
-    onSeek: (FlagItem) -> Unit,
+    onPlay: (FlagItem) -> Unit,
+    onRename: (FlagItem) -> Unit,
     onDelete: (FlagItem) -> Unit,
     onAdd: () -> Unit,
 ) {
@@ -629,6 +629,7 @@ private fun FlagList(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
+                .padding(top = 12.dp)
                 .testTag(TestTags.SegmentsShuffle),
         ) {
             Text(if (shuffled) "Unshuffle slices" else "Shuffle slices")
@@ -660,7 +661,7 @@ private fun FlagList(
                                     Color.Transparent
                                 },
                             )
-                            .clickable { onSelect(flag) }
+                            .clickable { onPlay(flag) }
                             .padding(horizontal = 10.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -689,18 +690,11 @@ private fun FlagList(
                                 )
                             }
                         }
-                        IconButton(onClick = { onSelect(flag) }) {
+                        IconButton(onClick = { onRename(flag) }) {
                             Icon(
                                 Icons.Filled.Edit,
                                 contentDescription = "Rename slice",
                                 tint = WaveCueColors.TextSecondary,
-                            )
-                        }
-                        IconButton(onClick = { onSeek(flag) }) {
-                            Icon(
-                                Icons.Filled.PlayCircle,
-                                contentDescription = "Play from flag",
-                                tint = WaveCueColors.Primary,
                             )
                         }
                         IconButton(onClick = { onDelete(flag) }) {
