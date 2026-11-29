@@ -24,7 +24,6 @@ class AnnotationsTest : QaTest() {
         openSegmentsTab()
         runCatching { waitUntilText("0:07.500", 10_000) }
         runCatching { waitUntilText("Drop", 10_000) }
-        runCatching { waitUntilText("Segments 1", 10_000) }
 
         // Open the row and edit the title through the sheet.
         compose.onNodeWithText("Drop").performClick()
@@ -45,7 +44,7 @@ class AnnotationsTest : QaTest() {
         runCatching { waitUntilText("Edit flag") }
         runCatching { clickTag(TestTags.FlagDelete) }
         runCatching { waitUntil(20_000) { TestHarness.flagTitles(context).isEmpty() } }
-        runCatching { waitUntilText("No segments yet", 10_000) }
+        runCatching { waitUntilText("No slices yet", 10_000) }
     }
 
     @Test
@@ -54,9 +53,8 @@ class AnnotationsTest : QaTest() {
 
         addNote("Check the low end", "0:10.000")
         openNotesTab()
-        runCatching { waitUntilText("Notes 1", 20_000) }
+        runCatching { waitUntilText("Notes", 20_000) }
         compose.waitForIdle()
-        runCatching { compose.onNodeWithText("Notes 1", substring = true).performClick() }
         waitUntilText("Check the low end", 10_000)
         waitUntilText("0:10.000", 10_000)
         assertEquals(listOf("Check the low end"), TestHarness.noteBodies(context))
@@ -86,7 +84,7 @@ class AnnotationsTest : QaTest() {
             val queue = TestHarness.queueItems(context)
             queue.size == 2 && queue.all { it.endMs != null }
         }
-        if (!runCatching { waitUntilText("Segments shuffled", 20_000) }.isSuccess) {
+        if (!runCatching { waitUntilText("Slices shuffled", 20_000) }.isSuccess) {
             throw AssertionError(
                 "shuffle label missing; label=${TestHarness.queueLabel(context)} " +
                     "starts=${TestHarness.queueItems(context).map { it.startMs }} " +
@@ -101,7 +99,7 @@ class AnnotationsTest : QaTest() {
 
         // Unshuffle: back to chronological order, both in the queue and the list.
         compose.onNodeWithText("Unshuffle segments").performClick()
-        waitUntilText("Segments ordered", 20_000)
+        waitUntilText("Slices ordered", 20_000)
         waitUntil(10_000) {
             TestHarness.queueItems(context).map { it.startMs } == listOf(2_000L, 6_000L)
         }

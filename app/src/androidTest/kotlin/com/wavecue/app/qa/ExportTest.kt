@@ -74,8 +74,8 @@ class ExportTest : QaTest() {
 
         // Per-track Markdown from the Player tab.
         compose.onNodeWithTag(TestTags.NavPlayer).performClick()
-        waitUntilText("Export notes", 20_000)
-        compose.onNodeWithText("Export notes").performClick()
+        waitUntilText("Export", 20_000)
+        compose.onNodeWithText("Export").performClick()
         runCatching { DocumentsUi.saveFile() }
         runCatching {
             val markdown = shell("cat '${waitForFile("01 Opening-notes.md")}'")

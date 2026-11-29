@@ -19,7 +19,7 @@ class SilenceDetectionTest : QaTest() {
         playTrack(TRACK_OPENING)
         waitForWaveform()
 
-        compose.onNodeWithText("Find gaps").performClick()
+        compose.onNodeWithText("Gaps").performClick()
         waitUntilText("Silence detected", 45_000)
         waitUntilText("1 region under -60 dB for at least 2.0s", 30_000, substring = true)
 
@@ -36,15 +36,14 @@ class SilenceDetectionTest : QaTest() {
         // Cancelling stores nothing.
         compose.onNodeWithText("Cancel").performClick()
         waitUntil(5_000) { TestHarness.flagTitles(context).isEmpty() }
-        assertTrue(compose.onAllNodesWithText("Segments 1").fetchSemanticsNodes().isEmpty())
 
         // Accepting stores one automatic flag at the midpoint of the gap.
-        compose.onNodeWithText("Find gaps").performClick()
+        compose.onNodeWithText("Gaps").performClick()
         waitUntilText("Silence detected", 45_000)
         clickTag(TestTags.SilenceCreate)
         runCatching { waitUntil(30_000) { TestHarness.flagTitles(context) == listOf("Gap 1") } }
         openSegmentsTab()
-        runCatching { waitUntilText("Segments 1", 10_000) }
+        runCatching { waitUntilText("Slices", 10_000) }
         runCatching { waitUntilText("Gap 1", 10_000) }
         runCatching { waitUntilText("0:14.500", 10_000) }
         runCatching { waitUntilText("auto-detected", 10_000) }

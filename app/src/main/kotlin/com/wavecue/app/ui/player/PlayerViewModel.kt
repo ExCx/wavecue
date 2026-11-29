@@ -54,8 +54,8 @@ class PlayerViewModel @Inject constructor(
     val diagnostics = controller.diagnostics
 
     companion object {
-        private const val LABEL_SHUFFLED = "Segments shuffled"
-        private const val LABEL_ORDERED = "Segments ordered"
+        private const val LABEL_SHUFFLED = "Slices shuffled"
+        private const val LABEL_ORDERED = "Slices ordered"
     }
 
     private val _track = MutableStateFlow<TrackEntity?>(null)
@@ -91,14 +91,14 @@ class PlayerViewModel @Inject constructor(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** True while the active queue is a shuffled segment queue. */
+    /** True while the active queue is a shuffled slices queue. */
     val segmentsShuffled: StateFlow<Boolean> = queueLabel
         .map { it == LABEL_SHUFFLED }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     /**
-     * Flags in the order they appear in the active segment queue. When no
-     * segment queue is active, the natural chronological order is used.
+     * Flags in the order they appear in the active slices queue. When no
+     * slices queue is active, the natural chronological order is used.
      */
     val orderedFlags: StateFlow<List<FlagItem>> =
         combine(flags, queue, queueLabel) { flags, queue, label ->
@@ -155,7 +155,7 @@ class PlayerViewModel @Inject constructor(
     fun seekTo(ms: Long) = controller.seekTo(ms)
     fun seekBy(deltaMs: Long) = controller.seekBy(deltaMs)
 
-    /** Toggles between shuffled and natural playback order for the segments. */
+    /** Toggles between shuffled and natural playback order for the slices. */
     fun toggleSegmentsShuffle() {
         val item = current.value ?: return
         val durationMs = media.value?.durationMs ?: track.value?.durationMs ?: return

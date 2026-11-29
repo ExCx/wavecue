@@ -307,14 +307,14 @@ abstract class QaTest {
     /** Waits for analysis so the silence and waveform controls are usable. */
     protected fun waitForWaveform(timeoutMs: Long = 90_000) {
         compose.waitUntil(timeoutMs) {
-            runCatching { compose.onNodeWithText("Find gaps").assertIsEnabled() }.isSuccess
+            runCatching { compose.onNodeWithText("Gaps").assertIsEnabled() }.isSuccess
         }
     }
 
     // ------------------------------------------------------------ annotations
 
     protected fun addFlag(title: String, timecode: String) {
-        compose.onNodeWithText("Flag here").performClick()
+        compose.onNodeWithText("Flag").performClick()
         waitUntilText("New flag")
         compose.onNodeWithTag(TestTags.FlagTitle).performTextReplacement(title)
         compose.onNodeWithTag(TestTags.FlagTime).performTextReplacement(timecode)
@@ -323,7 +323,7 @@ abstract class QaTest {
     }
 
     protected fun addNote(body: String, timecode: String) {
-        compose.onNodeWithText("Note here").performClick()
+        compose.onNodeWithText("Note").performClick()
         waitUntilText("New note")
         compose.onNodeWithTag(TestTags.NoteBody).performTextReplacement(body)
         compose.onNodeWithTag(TestTags.NoteTime).performTextReplacement(timecode)

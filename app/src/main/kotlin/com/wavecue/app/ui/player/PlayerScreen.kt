@@ -20,12 +20,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Flag
@@ -96,7 +96,6 @@ fun PlayerScreen(
     val media by viewModel.media.collectAsStateWithLifecycle()
     val track by viewModel.track.collectAsStateWithLifecycle()
     val current by viewModel.current.collectAsStateWithLifecycle()
-    val queueLabel by viewModel.queueLabel.collectAsStateWithLifecycle()
     val waveform by viewModel.waveform.collectAsStateWithLifecycle()
     val progress by viewModel.progress.collectAsStateWithLifecycle()
     val flags by viewModel.flags.collectAsStateWithLifecycle()
@@ -146,21 +145,21 @@ fun PlayerScreen(
                 Tab(
                     selected = section == 1,
                     onClick = { section = 1 },
-                    text = { Text("Segments ${flags.size}") },
+                    text = { Text("Slices") },
                     icon = { Icon(Icons.Filled.Flag, contentDescription = null) },
                     modifier = Modifier.testTag(TestTags.TabSegments),
                 )
                 Tab(
                     selected = section == 2,
                     onClick = { section = 2 },
-                    text = { Text("Notes ${notes.size}") },
+                    text = { Text("Notes") },
                     icon = { Icon(Icons.Filled.NoteAlt, contentDescription = null) },
                     modifier = Modifier.testTag(TestTags.TabNotes),
                 )
                 Tab(
                     selected = section == 3,
                     onClick = { section = 3 },
-                    text = { Text("Output") },
+                    text = { Text("Info") },
                     icon = { Icon(Icons.Filled.PlayArrow, contentDescription = null) },
                     modifier = Modifier.testTag(TestTags.TabOutput),
                 )
@@ -175,9 +174,7 @@ fun PlayerScreen(
                             .padding(horizontal = 16.dp)
                             .padding(top = 10.dp)
                     ) {
-                        TrackHeader(
-                            title = track?.name ?: media?.name ?: "Nothing loaded",
-                            queueLabel = queueLabel,
+                        TrackMeta(
                             codec = media?.codec ?: track?.codec,
                             sampleRate = media?.sampleRate ?: track?.sampleRate ?: 0,
                             bitDepth = media?.bitDepth ?: track?.bitDepth ?: 0,
@@ -302,12 +299,6 @@ fun PlayerScreen(
                                         color = WaveCueColors.TextSecondary,
                                         modifier = Modifier.testTag(TestTags.PlayerDuration),
                                     )
-                                    Spacer(Modifier.weight(1f))
-                                    Text(
-                                        "drag to pan · pinch to zoom",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = WaveCueColors.TextSecondary.copy(alpha = 0.7f),
-                                    )
                                 }
                             }
                         }
@@ -331,8 +322,8 @@ fun PlayerScreen(
                                     editingFlag = null
                                     showFlagSheet = true
                                 },
-                                label = { Text("Flag here") },
-                                leadingIcon = { Icon(Icons.Filled.Add, null, Modifier.size(16.dp)) },
+                                label = { Text("Flag") },
+                                leadingIcon = { Icon(Icons.Filled.Flag, null, Modifier.size(16.dp)) },
                                 enabled = current != null,
                                 colors = AssistChipDefaults.assistChipColors(
                                     labelColor = WaveCueColors.TextPrimary,
@@ -343,7 +334,7 @@ fun PlayerScreen(
                                     editingNote = null
                                     showNoteSheet = true
                                 },
-                                label = { Text("Note here") },
+                                label = { Text("Note") },
                                 leadingIcon = { Icon(Icons.Filled.NoteAlt, null, Modifier.size(16.dp)) },
                                 enabled = current != null,
                                 colors = AssistChipDefaults.assistChipColors(
@@ -355,7 +346,7 @@ fun PlayerScreen(
                                     viewModel.detectSilence()
                                     reviewSilence = true
                                 },
-                                label = { Text(if (detecting) "Scanning…" else "Find gaps") },
+                                label = { Text(if (detecting) "Scanning…" else "Gaps") },
                                 leadingIcon = { Icon(Icons.Filled.GraphicEq, null, Modifier.size(16.dp)) },
                                 enabled = waveform != null && !detecting,
                                 colors = AssistChipDefaults.assistChipColors(
@@ -368,7 +359,7 @@ fun PlayerScreen(
                                         .replace(Regex("[^A-Za-z0-9 _-]"), "_")
                                     exportNotes.launch("$name-notes.md")
                                 },
-                                label = { Text("Export notes") },
+                                label = { Text("Export") },
                                 leadingIcon = { Icon(Icons.Filled.FileDownload, null, Modifier.size(16.dp)) },
                                 enabled = current != null,
                                 colors = AssistChipDefaults.assistChipColors(
@@ -381,6 +372,7 @@ fun PlayerScreen(
                         flags = orderedFlags,
                         hasFlags = flags.isNotEmpty(),
                         shuffled = segmentsShuffled,
+                        scrollToTopKey = segmentsShuffled,
                         onShuffle = viewModel::toggleSegmentsShuffle,
                         onSelect = {
                             editingFlag = it
@@ -490,43 +482,20 @@ fun PlayerScreen(
 }
 
 @Composable
-private fun TrackHeader(
-    title: String,
-    queueLabel: String?,
+private fun TrackMeta(
     codec: String?,
     sampleRate: Int,
     bitDepth: Int,
     channels: Int,
 ) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                color = WaveCueColors.TextPrimary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(4.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (!codec.isNullOrBlank()) MetaChip(codec)
-                if (sampleRate > 0) {
-                    MetaChip("${"%.1f".format(sampleRate / 1000.0)} kHz", WaveCueColors.Primary)
-                }
-                if (bitDepth > 0) MetaChip("$bitDepth-bit", WaveCueColors.Primary)
-                if (channels > 0) {
-                    MetaChip(if (channels == 1) "mono" else "$channels ch", WaveCueColors.TextSecondary)
-                }
-            }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (!codec.isNullOrBlank()) MetaChip(codec)
+        if (sampleRate > 0) {
+            MetaChip("${"%.1f".format(sampleRate / 1000.0)} kHz", WaveCueColors.Primary)
         }
-        if (queueLabel != null) {
-            Text(
-                text = queueLabel,
-                style = MaterialTheme.typography.labelSmall,
-                color = WaveCueColors.TextSecondary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+        if (bitDepth > 0) MetaChip("$bitDepth-bit", WaveCueColors.Primary)
+        if (channels > 0) {
+            MetaChip(if (channels == 1) "mono" else "$channels ch", WaveCueColors.TextSecondary)
         }
     }
 }
@@ -614,12 +583,16 @@ private fun FlagList(
     flags: List<FlagItem>,
     hasFlags: Boolean,
     shuffled: Boolean,
+    scrollToTopKey: Boolean,
     onShuffle: () -> Unit,
     onSelect: (FlagItem) -> Unit,
     onSeek: (FlagItem) -> Unit,
     onDelete: (FlagItem) -> Unit,
     onAdd: () -> Unit,
 ) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(scrollToTopKey) { listState.scrollToItem(0) }
+
     Column(Modifier.fillMaxSize()) {
         Button(
             onClick = onShuffle,
@@ -629,21 +602,22 @@ private fun FlagList(
                 .padding(horizontal = 16.dp)
                 .testTag(TestTags.SegmentsShuffle),
         ) {
-            Text(if (shuffled) "Unshuffle segments" else "Shuffle segments")
+            Text(if (shuffled) "Unshuffle slices" else "Shuffle slices")
         }
         Spacer(Modifier.height(8.dp))
 
         if (!hasFlags) {
             EmptyState(
                 icon = Icons.Filled.Flag,
-                title = "No segments yet",
+                title = "No slices yet",
                 message = "Flag the playhead, or scan the track for silent gaps and accept the ones you want.",
                 actionLabel = "Add a flag",
                 onAction = onAdd,
             )
         } else {
             LazyColumn(
-                Modifier.fillMaxSize(),
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(vertical = 6.dp),
             ) {
                 items(flags, key = { it.id }) { flag ->
