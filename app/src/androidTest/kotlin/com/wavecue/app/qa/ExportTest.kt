@@ -22,7 +22,7 @@ class ExportTest : QaTest() {
         // Annotations live in the database. Adding them must not touch the audio
         // folder at all, so the exported formats are checked against this baseline.
         // Clear exports left by earlier cases or an earlier CI attempt.
-        shell("rm -f /sdcard/$FIXTURE_FOLDER/*.md /sdcard/$FIXTURE_FOLDER/*.json")
+        shell("sh -c 'rm -f /sdcard/$FIXTURE_FOLDER/*.md /sdcard/$FIXTURE_FOLDER/*.json'")
         val baseline = fixtureListing()
         assertTrue(baseline, baseline.contains(TRACK_OPENING))
         assertFalse("a sidecar appeared next to the audio: $baseline", baseline.contains(".json"))
