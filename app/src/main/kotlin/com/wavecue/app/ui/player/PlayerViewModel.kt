@@ -240,7 +240,6 @@ class PlayerViewModel @Inject constructor(
             // the track addressable when gap flags are added automatically.
             if (existing.none { it.timeMs == 0L }) {
                 annotations.addFlag(trackId, 0L, "Start", automatic = true)
-                startIndex++
             }
             annotations.addSilenceFlags(trackId, regions, startIndex)
         }
