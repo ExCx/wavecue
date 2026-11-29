@@ -82,6 +82,9 @@ jobs:
             adb shell settings put global anr_show_ui 0 || true
             adb shell settings put secure anr_show_ui 0 || true
             adb shell settings put system anr_show_ui 0 || true
+            # A launcher that ANRs under emulator load can leave a system dialog
+            # on top and swallow taps meant for the app or the folder picker.
+            adb shell am force-stop com.google.android.apps.nexuslauncher || true
             adb shell wm dismiss-keyguard || true
             adb shell input keyevent 82 || true
             # Wait for the launcher process to exist and settle.
