@@ -63,6 +63,10 @@ class AnnotationsTest : QaTest() {
     @Test
     fun segmentsCanBeShuffledUnshuffledAndNavigated() {
         playTrack(TRACK_OPENING)
+        // Keep the player on this track while the flags are created; otherwise
+        // a slow run can auto-advance through the 32 s fixtures mid-setup.
+        clickTag(TestTags.TransportToggle)
+        waitUntil(5_000) { !TestHarness.isPlaying(context) }
 
         addFlag("Intro", "0:02.000")
         addFlag("Verse", "0:06.000")
