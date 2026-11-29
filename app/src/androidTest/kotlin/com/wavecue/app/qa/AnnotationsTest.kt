@@ -70,7 +70,11 @@ class AnnotationsTest : QaTest() {
         addFlag("Verse", "0:06.000")
         openSegmentsTab()
         waitForTag(TestTags.SegmentsShuffle)
-        waitUntilText("Intro", 20_000)
+        if (!runCatching { waitUntilText("Intro", 20_000) }.isSuccess) {
+            throw AssertionError(
+                "segment row missing; flags=${TestHarness.flagTitles(context)} visible=${visibleTexts()}",
+            )
+        }
         waitUntilText("Verse", 20_000)
         compose.waitUntil(20_000) {
             runCatching { compose.onNodeWithTag(TestTags.SegmentsShuffle).assertIsEnabled() }.isSuccess

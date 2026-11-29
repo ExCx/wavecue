@@ -643,7 +643,7 @@ private fun FlagList(
             )
         } else {
             LazyColumn(
-                Modifier.weight(1f).fillMaxWidth(),
+                Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(vertical = 6.dp),
             ) {
                 items(flags, key = { it.id }) { flag ->
