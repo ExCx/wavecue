@@ -5,7 +5,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.wavecue.app.ui.TestTags
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,12 +20,21 @@ class ExportTest : QaTest() {
 
         // Annotations live in the database. Adding them must not touch the audio
         // folder at all, so the exported formats are checked against this baseline.
-        // Clear exports left by earlier cases or an earlier CI attempt.
-        shell("sh -c 'rm -f /sdcard/$FIXTURE_FOLDER/*.md /sdcard/$FIXTURE_FOLDER/*.json'")
+        // Compare against the exact fixture set so exports left by an earlier
+        // case or CI attempt cannot pollute the baseline.
         val baseline = fixtureListing()
         assertTrue(baseline, baseline.contains(TRACK_OPENING))
-        assertFalse("a sidecar appeared next to the audio: $baseline", baseline.contains(".json"))
-        assertFalse("a sidecar appeared next to the audio: $baseline", baseline.contains(".md"))
+        val expected = setOf(
+            TRACK_OPENING,
+            TRACK_MIDDLE,
+            TRACK_FINALE,
+            TRACK_MP3,
+            "05 Not Supported.m4a",
+            "artwork.jpg",
+            "readme.txt",
+        )
+        val extra = baseline.lines().map { it.trim() }.filter { it.isNotBlank() && it !in expected }
+        assertTrue("a sidecar appeared next to the audio: $extra", extra.isEmpty())
 
         shell("rm -f '/sdcard/Download/wavecue-backup.json' '/sdcard/Download/01 Opening-notes.md'")
 

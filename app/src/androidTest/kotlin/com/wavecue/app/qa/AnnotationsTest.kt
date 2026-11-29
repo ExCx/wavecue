@@ -120,10 +120,12 @@ class AnnotationsTest : QaTest() {
         waitUntil(10_000) { TestHarness.queueIndex(context) == 0 }
 
         // Tapping a row plays that slice from its flag, even while paused.
+        clickTag(TestTags.TabPlayer)
         if (TestHarness.isPlaying(context)) {
             clickTag(TestTags.TransportToggle)
             waitUntil(5_000) { !TestHarness.isPlaying(context) }
         }
+        openSegmentsTab()
         compose.onNodeWithText("Verse").performClick()
         waitUntil(10_000) { TestHarness.isPlaying(context) }
         assertEquals(1, TestHarness.queueIndex(context))
