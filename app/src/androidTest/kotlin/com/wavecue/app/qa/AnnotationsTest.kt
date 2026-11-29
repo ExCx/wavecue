@@ -19,6 +19,8 @@ class AnnotationsTest : QaTest() {
     @Test
     fun flagCanBeCreatedEditedSurviveRecreationAndDeleted() {
         playTrack(TRACK_OPENING)
+        clickTag(TestTags.TransportToggle)
+        waitUntil(5_000) { !TestHarness.isPlaying(context) }
 
         addFlag("Drop", "0:07.500")
         openSegmentsTab()
