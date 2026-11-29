@@ -100,6 +100,8 @@ fun PlayerScreen(
     val waveform by viewModel.waveform.collectAsStateWithLifecycle()
     val progress by viewModel.progress.collectAsStateWithLifecycle()
     val flags by viewModel.flags.collectAsStateWithLifecycle()
+    val orderedFlags by viewModel.orderedFlags.collectAsStateWithLifecycle()
+    val segmentsShuffled by viewModel.segmentsShuffled.collectAsStateWithLifecycle()
     val notes by viewModel.notes.collectAsStateWithLifecycle()
     val pendingSilence by viewModel.pendingSilence.collectAsStateWithLifecycle()
     val detecting by viewModel.detecting.collectAsStateWithLifecycle()
@@ -376,8 +378,9 @@ fun PlayerScreen(
                         }
                     }
                     1 -> FlagList(
-                        flags = flags,
-                        onShuffle = viewModel::playSegmentsShuffled,
+                        flags = orderedFlags,
+                        shuffled = segmentsShuffled,
+                        onShuffle = viewModel::toggleSegmentsShuffle,
                         onSelect = {
                             editingFlag = it
                             showFlagSheet = true
@@ -608,6 +611,7 @@ private fun TransportRow(
 @Composable
 private fun FlagList(
     flags: List<FlagItem>,
+    shuffled: Boolean,
     onShuffle: () -> Unit,
     onSelect: (FlagItem) -> Unit,
     onSeek: (FlagItem) -> Unit,
@@ -623,7 +627,7 @@ private fun FlagList(
                 .padding(horizontal = 16.dp)
                 .testTag(TestTags.SegmentsShuffle),
         ) {
-            Text("Shuffle segments")
+            Text(if (shuffled) "Unshuffle segments" else "Shuffle segments")
         }
         Spacer(Modifier.height(8.dp))
 

@@ -86,6 +86,9 @@ object TestHarness {
     fun queueItems(context: Context): List<com.wavecue.core.model.QueueItem> =
         entry(context).controller().queue.value
 
+    fun queueIndex(context: Context): Int =
+        entry(context).controller().queueIndex.value
+
     fun currentTrackName(context: Context): String? =
         entry(context).controller().current.value?.name
 }

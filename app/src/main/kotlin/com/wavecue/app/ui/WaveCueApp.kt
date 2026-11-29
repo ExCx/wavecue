@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -104,6 +105,7 @@ fun WaveCueApp() {
                         positionMs = positionMs,
                         durationMs = media?.durationMs ?: 0L,
                         onOpen = { openTab(Routes.PLAYER) },
+                        onPrevious = viewModel.controller::previous,
                         onToggle = viewModel.controller::toggle,
                         onNext = viewModel.controller::next,
                     )
@@ -178,6 +180,7 @@ private fun NowPlayingBar(
     positionMs: Long,
     durationMs: Long,
     onOpen: () -> Unit,
+    onPrevious: () -> Unit,
     onToggle: () -> Unit,
     onNext: () -> Unit,
 ) {
@@ -228,6 +231,13 @@ private fun NowPlayingBar(
                             maxLines = 1,
                         )
                     }
+                }
+                IconButton(onClick = onPrevious, modifier = Modifier.testTag(TestTags.NowPlayingPrevious)) {
+                    Icon(
+                        Icons.Filled.SkipPrevious,
+                        contentDescription = "Previous",
+                        tint = WaveCueColors.TextSecondary,
+                    )
                 }
                 IconButton(onClick = onToggle, modifier = Modifier.testTag(TestTags.NowPlayingToggle)) {
                     Icon(

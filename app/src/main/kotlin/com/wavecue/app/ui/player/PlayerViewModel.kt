@@ -22,6 +22,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -48,8 +49,14 @@ class PlayerViewModel @Inject constructor(
     val media = controller.media
     val current = controller.current
     val queue = controller.queue
+    val queueIndex = controller.queueIndex
     val queueLabel = controller.queueLabel
     val diagnostics = controller.diagnostics
+
+    companion object {
+        private const val LABEL_SHUFFLED = "Segments shuffled"
+        private const val LABEL_ORDERED = "Segments ordered"
+    }
 
     private val _track = MutableStateFlow<TrackEntity?>(null)
     val track: StateFlow<TrackEntity?> = _track
@@ -83,6 +90,29 @@ class PlayerViewModel @Inject constructor(
             if (item == null) flowOf(emptyList()) else annotations.notes(item.trackId)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** True while the active queue is a shuffled segment queue. */
+    val segmentsShuffled: StateFlow<Boolean> = queueLabel
+        .map { it == LABEL_SHUFFLED }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /**
+     * Flags in the order they appear in the active segment queue. When no
+     * segment queue is active, the natural chronological order is used.
+     */
+    val orderedFlags: StateFlow<List<FlagItem>> =
+        combine(flags, queue, queueLabel) { flags, queue, label ->
+            if (label == LABEL_SHUFFLED || label == LABEL_ORDERED) {
+                val remaining = flags.associateBy { it.timeMs }.toMutableMap()
+                val ordered = mutableListOf<FlagItem>()
+                queue.forEach { item ->
+                    remaining.remove(item.startMs)?.let(ordered::add)
+                }
+                ordered + remaining.values.sortedBy { it.timeMs }
+            } else {
+                flags
+            }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
         viewModelScope.launch {
@@ -125,16 +155,19 @@ class PlayerViewModel @Inject constructor(
     fun seekTo(ms: Long) = controller.seekTo(ms)
     fun seekBy(deltaMs: Long) = controller.seekBy(deltaMs)
 
-    /** Plays the flagged segments of the current track in random order. */
-    fun playSegmentsShuffled() {
+    /** Toggles between shuffled and natural playback order for the segments. */
+    fun toggleSegmentsShuffle() {
         val item = current.value ?: return
         val durationMs = media.value?.durationMs ?: track.value?.durationMs ?: return
-        val segments = SegmentPlayback.shuffled(SegmentPlayback.segments(flags.value, durationMs))
+        val shuffled = !segmentsShuffled.value
+        val segments = SegmentPlayback.segments(flags.value, durationMs).let {
+            if (shuffled) SegmentPlayback.shuffled(it) else it
+        }
         if (segments.isEmpty()) return
         controller.playQueue(
             segments.map { item.copy(startMs = it.startMs, endMs = it.endMs) },
             0,
-            "Segments shuffled",
+            if (shuffled) LABEL_SHUFFLED else LABEL_ORDERED,
         )
     }
 

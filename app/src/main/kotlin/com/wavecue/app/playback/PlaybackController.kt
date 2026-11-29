@@ -54,6 +54,7 @@ class PlaybackController @Inject constructor(
     private val _errors = MutableSharedFlow<String>(extraBufferCapacity = 4)
 
     val queue: StateFlow<List<QueueItem>> = _queue
+    val queueIndex: StateFlow<Int> = _index
     val queueLabel: StateFlow<String?> = _queueLabel
     val errors: SharedFlow<String> = _errors.asSharedFlow()
 
@@ -205,13 +206,17 @@ class PlaybackController @Inject constructor(
     }
 
     fun previous() {
+        // For a segment the window may start deep inside the file, so compare
+        // against the segment start rather than absolute file position.
+        val windowStart = current.value?.startMs ?: 0L
+        val heardMs = engine.positionMs.value - windowStart
         when {
-            engine.positionMs.value > 3_000 -> engine.seekTo(0)
+            heardMs > 3_000 -> engine.seekTo(windowStart)
             _index.value > 0 -> {
                 _index.value = _index.value - 1
                 playCurrent()
             }
-            else -> engine.seekTo(0)
+            else -> engine.seekTo(windowStart)
         }
     }
 

@@ -11,6 +11,7 @@ object TestTags {
     const val NavSettings = "nav.settings"
 
     const val NowPlayingToggle = "nowplaying.toggle"
+    const val NowPlayingPrevious = "nowplaying.previous"
     const val NowPlayingNext = "nowplaying.next"
 
     const val PlayerWaveform = "player.waveform"

@@ -62,7 +62,7 @@ class AnnotationsTest : QaTest() {
     }
 
     @Test
-    fun segmentsCanBePlayedInShuffledOrder() {
+    fun segmentsCanBeShuffledUnshuffledAndNavigated() {
         playTrack(TRACK_OPENING)
 
         addFlag("Intro", "0:02.000")
@@ -70,15 +70,32 @@ class AnnotationsTest : QaTest() {
         openSegmentsTab()
         waitForTag(TestTags.SegmentsShuffle)
 
+        // Shuffle: the list must follow the playback queue order.
         clickTag(TestTags.SegmentsShuffle)
-
         waitUntilText("Segments shuffled", 10_000)
         waitUntil(10_000) {
             val queue = TestHarness.queueItems(context)
             queue.size == 2 && queue.all { it.endMs != null }
         }
-        val queue = TestHarness.queueItems(context)
-        assertEquals(setOf(2_000L, 6_000L), queue.map { it.startMs }.toSet())
-        assertTrue(queue.all { it.endMs!! > it.startMs })
+        val shuffled = TestHarness.queueItems(context)
+        assertEquals(setOf(2_000L, 6_000L), shuffled.map { it.startMs }.toSet())
+        assertTrue(shuffled.all { it.endMs!! > it.startMs })
+        val expectedOrder = shuffled.map { if (it.startMs == 2_000L) "Intro" else "Verse" }
+        assertVerticalOrder(*expectedOrder.toTypedArray())
+
+        // Unshuffle: back to chronological order, both in the queue and the list.
+        compose.onNodeWithText("Unshuffle segments").performClick()
+        waitUntilText("Segments ordered", 10_000)
+        waitUntil(10_000) {
+            TestHarness.queueItems(context).map { it.startMs } == listOf(2_000L, 6_000L)
+        }
+        assertVerticalOrder("Intro", "Verse")
+
+        // Skip buttons work across segments, including from the Now Playing bar.
+        assertEquals(0, TestHarness.queueIndex(context))
+        clickTag(TestTags.NowPlayingNext)
+        waitUntil(10_000) { TestHarness.queueIndex(context) == 1 }
+        clickTag(TestTags.NowPlayingPrevious)
+        waitUntil(10_000) { TestHarness.queueIndex(context) == 0 }
     }
 }
