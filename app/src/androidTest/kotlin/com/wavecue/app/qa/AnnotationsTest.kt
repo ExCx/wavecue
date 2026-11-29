@@ -102,7 +102,7 @@ class AnnotationsTest : QaTest() {
         assertVerticalOrder(*expectedOrder.toTypedArray())
 
         // Unshuffle: back to chronological order, both in the queue and the list.
-        compose.onNodeWithText("Unshuffle segments").performClick()
+        compose.onNodeWithText("Unshuffle slices").performClick()
         waitUntilText("Slices ordered", 20_000)
         waitUntil(10_000) {
             TestHarness.queueItems(context).map { it.startMs } == listOf(2_000L, 6_000L)
