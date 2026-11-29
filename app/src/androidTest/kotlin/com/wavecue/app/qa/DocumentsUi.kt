@@ -102,29 +102,35 @@ object DocumentsUi {
             throw AssertionError("'Use this folder' is missing. ${describeForeground()}")
         }
 
-        // Confirm. Re-find the control each attempt (nodes go stale) and click
-        // both via accessibility and by centre coordinate for reliability.
+        // Confirm. Re-find the control each attempt (nodes go stale). Try the
+        // accessibility click, a centre coordinate, and finally DPAD_CENTER —
+        // DocumentsUI responds to different inputs on different builds.
         var returned = false
-        val confirmDeadline = System.currentTimeMillis() + 20_000
+        val confirmDeadline = System.currentTimeMillis() + 40_000
         while (System.currentTimeMillis() < confirmDeadline && !returned) {
-            if (d.findObject(By.pkg(TARGET_PKG)) != null) { returned = true; break }
-            waitAny(listOf(By.text("Allow"), By.text("ALLOW"), By.res("android", "button1")), 1_500)?.click()
+            returned = !pickerVisible(500) || d.findObject(By.pkg(TARGET_PKG)) != null
+            if (returned) break
+
+            waitAny(listOf(By.text("Allow"), By.text("ALLOW"), By.res("android", "button1")), 1_000)?.click()
             d.waitForIdle(500)
-            if (d.findObject(By.pkg(TARGET_PKG)) != null) { returned = true; break }
 
             val fresh = runCatching { waitAnyEnabled(useThisFolderSelectors(), 1_500) }.getOrNull()
             if (fresh != null) {
+                runCatching { fresh.click() }
+                d.waitForIdle(500)
                 runCatching {
                     val b = fresh.visibleBounds
                     d.click(b.centerX(), b.centerY())
-                }.onFailure { runCatching { fresh.click() } }
+                }
                 d.waitForIdle(800)
             }
+            d.pressEnter()
+            d.waitForIdle(800)
             dismissSystemDialog()
         }
 
         d.waitForIdle(2_000)
-        if (!returned && d.findObject(By.pkg(TARGET_PKG)) != null) returned = true
+        if (!returned) returned = !pickerVisible(1_000) || d.findObject(By.pkg(TARGET_PKG)) != null
         if (!returned) {
             throw AssertionError("picker did not return to the app. ${describeForeground()}")
         }

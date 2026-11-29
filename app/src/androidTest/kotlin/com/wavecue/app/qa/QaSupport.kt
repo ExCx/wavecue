@@ -237,14 +237,29 @@ abstract class QaTest {
             }
         }
         check(opened) { "the folder picker never opened; ${DocumentsUi.describeForeground()}" }
-        DocumentsUi.pickFolder(FIXTURE_FOLDER)
-        try {
-            compose.waitUntil(60_000) { TestHarness.rootUris(context).isNotEmpty() }
-        } catch (t: Throwable) {
-            throw AssertionError(
-                "folder grant did not reach the database. Visible: ${visibleTexts()}",
-                t,
-            )
+        // DocumentsUI occasionally swallows the confirmation tap on a cold
+        // emulator. Back out and run the whole picker flow once more.
+        var rootSaved = false
+        for (attempt in 0 until 2) {
+            if (attempt > 0) {
+                device.pressBack()
+                device.waitForIdle(2_000)
+                dismissSystemDialog()
+                runCatching { compose.onNodeWithText("Choose a folder").performClick() }
+                val reopened = System.currentTimeMillis() + 60_000
+                while (!DocumentsUi.isPickerOpen(1_000) && System.currentTimeMillis() < reopened) {
+                    dismissSystemDialog()
+                }
+            }
+            runCatching { DocumentsUi.pickFolder(FIXTURE_FOLDER) }
+            rootSaved = runCatching {
+                compose.waitUntil(30_000) { TestHarness.rootUris(context).isNotEmpty() }
+                true
+            }.getOrDefault(false)
+            if (rootSaved) break
+        }
+        if (!rootSaved) {
+            throw AssertionError("folder grant did not reach the database. Visible: ${visibleTexts()}")
         }
         waitUntilText(FIXTURE_FOLDER, 20_000)
     }
