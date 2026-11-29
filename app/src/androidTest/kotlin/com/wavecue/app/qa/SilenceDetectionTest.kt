@@ -51,6 +51,7 @@ class SilenceDetectionTest : QaTest() {
         assertEquals(listOf("Start", "Gap 1"), TestHarness.flagTitles(context))
 
         // Creating the flags a second time replaces the generated set.
+        clickTag(TestTags.TabPlayer)
         compose.onNodeWithText("Gaps").performClick()
         waitUntilText("Silence detected", 45_000)
         clickTag(TestTags.SilenceCreate)
