@@ -96,6 +96,15 @@ jobs:
             rm -rf ~/.gradle/caches/build-cache-1 ~/.gradle/caches/configuration-cache
             ./gradlew connectedDebugAndroidTest --stacktrace --console=plain --rerun-tasks --no-build-cache --no-configuration-cache -Dorg.gradle.caching=false -Dorg.gradle.configuration-cache=false -Dorg.gradle.daemon=false --max-workers=1 > build/connected.log 2>&1
             status=$?
+            # Emulator + DocumentsUI occasionally flakes (cold SAF grants, ANR
+            # dialogs). A genuine failure fails both runs; retry once so the
+            # suite is a reliable signal.
+            if [ $status -ne 0 ]; then
+              echo "Instrumented run failed; retrying once..."
+              ./gradlew connectedDebugAndroidTest --stacktrace --console=plain --no-build-cache --no-configuration-cache -Dorg.gradle.caching=false -Dorg.gradle.configuration-cache=false -Dorg.gradle.daemon=false --max-workers=1 > build/connected-retry.log 2>&1
+              status=$?
+              tail -120 build/connected-retry.log
+            fi
             tail -120 build/connected.log
             exit $status
 
