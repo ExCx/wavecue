@@ -1,5 +1,6 @@
 package com.wavecue.app.qa
 
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -69,13 +70,24 @@ class AnnotationsTest : QaTest() {
         addFlag("Verse", "0:06.000")
         openSegmentsTab()
         waitForTag(TestTags.SegmentsShuffle)
+        waitUntilText("Intro", 20_000)
+        waitUntilText("Verse", 20_000)
+        compose.waitUntil(20_000) {
+            runCatching { compose.onNodeWithTag(TestTags.SegmentsShuffle).assertIsEnabled() }.isSuccess
+        }
 
         // Shuffle: the list must follow the playback queue order.
         clickTag(TestTags.SegmentsShuffle)
-        waitUntilText("Segments shuffled", 10_000)
-        waitUntil(10_000) {
+        waitUntil(20_000) {
             val queue = TestHarness.queueItems(context)
             queue.size == 2 && queue.all { it.endMs != null }
+        }
+        if (!runCatching { waitUntilText("Segments shuffled", 20_000) }.isSuccess) {
+            throw AssertionError(
+                "shuffle label missing; label=${TestHarness.queueLabel(context)} " +
+                    "starts=${TestHarness.queueItems(context).map { it.startMs }} " +
+                    "visible=${visibleTexts()}",
+            )
         }
         val shuffled = TestHarness.queueItems(context)
         assertEquals(setOf(2_000L, 6_000L), shuffled.map { it.startMs }.toSet())
@@ -85,7 +97,7 @@ class AnnotationsTest : QaTest() {
 
         // Unshuffle: back to chronological order, both in the queue and the list.
         compose.onNodeWithText("Unshuffle segments").performClick()
-        waitUntilText("Segments ordered", 10_000)
+        waitUntilText("Segments ordered", 20_000)
         waitUntil(10_000) {
             TestHarness.queueItems(context).map { it.startMs } == listOf(2_000L, 6_000L)
         }

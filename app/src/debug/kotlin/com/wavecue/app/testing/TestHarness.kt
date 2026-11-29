@@ -89,6 +89,9 @@ object TestHarness {
     fun queueIndex(context: Context): Int =
         entry(context).controller().queueIndex.value
 
+    fun queueLabel(context: Context): String? =
+        entry(context).controller().queueLabel.value
+
     fun currentTrackName(context: Context): String? =
         entry(context).controller().current.value?.name
 }

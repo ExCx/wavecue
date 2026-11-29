@@ -379,6 +379,7 @@ fun PlayerScreen(
                     }
                     1 -> FlagList(
                         flags = orderedFlags,
+                        hasFlags = flags.isNotEmpty(),
                         shuffled = segmentsShuffled,
                         onShuffle = viewModel::toggleSegmentsShuffle,
                         onSelect = {
@@ -611,6 +612,7 @@ private fun TransportRow(
 @Composable
 private fun FlagList(
     flags: List<FlagItem>,
+    hasFlags: Boolean,
     shuffled: Boolean,
     onShuffle: () -> Unit,
     onSelect: (FlagItem) -> Unit,
@@ -621,7 +623,7 @@ private fun FlagList(
     Column(Modifier.fillMaxSize()) {
         Button(
             onClick = onShuffle,
-            enabled = flags.isNotEmpty(),
+            enabled = hasFlags,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
@@ -631,7 +633,7 @@ private fun FlagList(
         }
         Spacer(Modifier.height(8.dp))
 
-        if (flags.isEmpty()) {
+        if (!hasFlags) {
             EmptyState(
                 icon = Icons.Filled.Flag,
                 title = "No segments yet",

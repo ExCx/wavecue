@@ -283,7 +283,7 @@ abstract class QaTest {
         }
     }
 
-    private fun visibleTexts(): String {
+    protected fun visibleTexts(): String {
         return try {
             compose.onAllNodesWithText("", substring = true)
                 .fetchSemanticsNodes()
