@@ -115,12 +115,12 @@ data class AppSettings(
 
 object TimeFormat {
     fun timecode(ms: Long): String {
-        if (ms < 0) return "0:00.000"
+        if (ms < 0) return "0:00.0"
         val totalSeconds = ms / 1000
         val minutes = totalSeconds / 60
         val seconds = totalSeconds % 60
-        val millis = ms % 1000
-        return "%d:%02d.%03d".format(minutes, seconds, millis)
+        val tenths = (ms % 1000) / 100
+        return "%d:%02d.%d".format(minutes, seconds, tenths)
     }
 
     fun short(ms: Long): String {

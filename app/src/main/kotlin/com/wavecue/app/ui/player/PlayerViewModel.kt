@@ -232,9 +232,18 @@ class PlayerViewModel @Inject constructor(
 
     fun acceptSilence(regions: List<SilenceRegion>) {
         val trackId = current.value?.trackId ?: return
-        val startIndex = flags.value.size + 1
         _pendingSilence.value = emptyList()
-        viewModelScope.launch { annotations.addSilenceFlags(trackId, regions, startIndex) }
+        viewModelScope.launch {
+            val existing = annotations.flagsOnce(trackId)
+            var startIndex = existing.size + 1
+            // A slice begins at every flag, so keep the audio from the start of
+            // the track addressable when gap flags are added automatically.
+            if (existing.none { it.timeMs == 0L }) {
+                annotations.addFlag(trackId, 0L, "Start", automatic = true)
+                startIndex++
+            }
+            annotations.addSilenceFlags(trackId, regions, startIndex)
+        }
     }
 
     fun retryAnalysis() {

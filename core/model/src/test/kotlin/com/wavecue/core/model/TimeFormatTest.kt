@@ -8,20 +8,21 @@ class TimeFormatTest {
 
     @Test
     fun timecode_formatsMinutesSecondsMillis() {
-        assertEquals("0:00.000", TimeFormat.timecode(0))
-        assertEquals("0:00.001", TimeFormat.timecode(1))
-        assertEquals("1:01.500", TimeFormat.timecode(61_500))
-        assertEquals("10:00.000", TimeFormat.timecode(600_000))
+        assertEquals("0:00.0", TimeFormat.timecode(0))
+        assertEquals("0:00.0", TimeFormat.timecode(1))
+        assertEquals("0:07.5", TimeFormat.timecode(7_500))
+        assertEquals("1:01.5", TimeFormat.timecode(61_500))
+        assertEquals("10:00.0", TimeFormat.timecode(600_000))
     }
 
     @Test
     fun timecode_countsPastAnHourAsMinutes() {
-        assertEquals("60:05.000", TimeFormat.timecode(3_605_000))
+        assertEquals("60:05.0", TimeFormat.timecode(3_605_000))
     }
 
     @Test
     fun timecode_clampsNegativeInput() {
-        assertEquals("0:00.000", TimeFormat.timecode(-1))
+        assertEquals("0:00.0", TimeFormat.timecode(-1))
     }
 
     @Test
@@ -64,7 +65,7 @@ class TimeFormatTest {
 
     @Test
     fun parseTimecode_roundTripsTimecode() {
-        val values = listOf(0L, 1L, 999L, 61_500L, 3_605_000L)
+        val values = listOf(0L, 7_500L, 61_500L, 3_605_000L)
         values.forEach { value ->
             assertEquals(value, TimeFormat.parseTimecode(TimeFormat.timecode(value)))
         }

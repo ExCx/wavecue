@@ -16,8 +16,8 @@ class ExportTest : QaTest() {
     @Test
     fun jsonAndMarkdownExportsContainTheAnnotationsAndNoSidecarFiles() {
         playTrack(TRACK_OPENING)
-        addFlag("Drop", "0:07.500")
-        addNote("Check the low end", "0:10.000")
+        addFlag("Drop", "0:07.5")
+        addNote("Check the low end", "0:10.0")
 
         // Annotations live in the database. Adding them must not touch the audio
         // folder at all, so the exported formats are checked against this baseline.
@@ -68,7 +68,7 @@ class ExportTest : QaTest() {
             assertTrue(json, json.contains("\"app\": \"WaveCue\""))
             assertTrue(json, json.contains(TRACK_OPENING))
             assertTrue(json, json.contains("\"title\": \"Drop\""))
-            assertTrue(json, json.contains("\"timecode\": \"0:07.500\""))
+            assertTrue(json, json.contains("\"timecode\": \"0:07.5\""))
             assertTrue(json, json.contains("\"body\": \"Check the low end\""))
         }
 
@@ -81,8 +81,8 @@ class ExportTest : QaTest() {
             val markdown = shell("cat '${waitForFile("01 Opening-notes.md")}'")
             assertTrue(markdown, markdown.contains("# 01 Opening.wav"))
             assertTrue(markdown, markdown.contains("## Flags"))
-            assertTrue(markdown, markdown.contains("- `0:07.500` — Drop"))
-            assertTrue(markdown, markdown.contains("- `0:10.000` — Check the low end"))
+            assertTrue(markdown, markdown.contains("- `0:07.5` — Drop"))
+            assertTrue(markdown, markdown.contains("- `0:10.0` — Check the low end"))
         }
     }
 

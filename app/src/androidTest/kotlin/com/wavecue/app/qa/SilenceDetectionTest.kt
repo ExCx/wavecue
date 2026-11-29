@@ -27,10 +27,10 @@ class SilenceDetectionTest : QaTest() {
         // excluded by default, leaving exactly the 12-17 s gap.
         waitUntilText("→", 60_000, substring = true)
         assertTrue(
-            compose.onAllNodesWithText("0:00.000  →  0:05.000").fetchSemanticsNodes().isEmpty(),
+            compose.onAllNodesWithText("0:00.0  →  0:05.0").fetchSemanticsNodes().isEmpty(),
         )
         assertTrue(
-            compose.onAllNodesWithText("0:27.000  →  0:32.000").fetchSemanticsNodes().isEmpty(),
+            compose.onAllNodesWithText("0:27.0  →  0:32.0").fetchSemanticsNodes().isEmpty(),
         )
 
         // Cancelling stores nothing.
@@ -41,13 +41,13 @@ class SilenceDetectionTest : QaTest() {
         compose.onNodeWithText("Gaps").performClick()
         waitUntilText("Silence detected", 45_000)
         clickTag(TestTags.SilenceCreate)
-        runCatching { waitUntil(30_000) { TestHarness.flagTitles(context) == listOf("Gap 1") } }
+        runCatching { waitUntil(30_000) { TestHarness.flagTitles(context) == listOf("Start", "Gap 1") } }
         openSegmentsTab()
         runCatching { waitUntilText("Slices", 10_000) }
         runCatching { waitUntilText("Gap 1", 10_000) }
-        runCatching { waitUntilText("0:14.500", 10_000) }
+        runCatching { waitUntilText("0:14.5", 10_000) }
         runCatching { waitUntilText("auto-detected", 10_000) }
 
-        assertEquals(listOf("Gap 1"), TestHarness.flagTitles(context))
+        assertEquals(listOf("Start", "Gap 1"), TestHarness.flagTitles(context))
     }
 }

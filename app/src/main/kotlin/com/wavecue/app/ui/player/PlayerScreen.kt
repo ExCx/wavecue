@@ -7,8 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -40,14 +38,14 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -65,6 +63,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,7 +84,6 @@ import com.wavecue.core.model.PlaybackState
 import com.wavecue.core.model.TimeFormat
 import kotlin.math.max
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlayerScreen(
     onOpenLibrary: () -> Unit,
@@ -313,58 +311,50 @@ fun PlayerScreen(
                             onNext = viewModel::next,
                         )
 
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            AssistChip(
+                            PlayerActionButton(
+                                label = "Flag",
+                                icon = Icons.Filled.Flag,
+                                enabled = current != null,
+                                modifier = Modifier.weight(1f),
                                 onClick = {
                                     editingFlag = null
                                     showFlagSheet = true
                                 },
-                                label = { Text("Flag") },
-                                leadingIcon = { Icon(Icons.Filled.Flag, null, Modifier.size(16.dp)) },
-                                enabled = current != null,
-                                colors = AssistChipDefaults.assistChipColors(
-                                    labelColor = WaveCueColors.TextPrimary,
-                                ),
                             )
-                            AssistChip(
+                            PlayerActionButton(
+                                label = "Note",
+                                icon = Icons.Filled.NoteAlt,
+                                enabled = current != null,
+                                modifier = Modifier.weight(1f),
                                 onClick = {
                                     editingNote = null
                                     showNoteSheet = true
                                 },
-                                label = { Text("Note") },
-                                leadingIcon = { Icon(Icons.Filled.NoteAlt, null, Modifier.size(16.dp)) },
-                                enabled = current != null,
-                                colors = AssistChipDefaults.assistChipColors(
-                                    labelColor = WaveCueColors.TextPrimary,
-                                ),
                             )
-                            AssistChip(
+                            PlayerActionButton(
+                                label = if (detecting) "Scanning…" else "Gaps",
+                                icon = Icons.Filled.GraphicEq,
+                                enabled = waveform != null && !detecting,
+                                modifier = Modifier.weight(1f),
                                 onClick = {
                                     viewModel.detectSilence()
                                     reviewSilence = true
                                 },
-                                label = { Text(if (detecting) "Scanning…" else "Gaps") },
-                                leadingIcon = { Icon(Icons.Filled.GraphicEq, null, Modifier.size(16.dp)) },
-                                enabled = waveform != null && !detecting,
-                                colors = AssistChipDefaults.assistChipColors(
-                                    labelColor = WaveCueColors.TextPrimary,
-                                ),
                             )
-                            AssistChip(
+                            PlayerActionButton(
+                                label = "Export",
+                                icon = Icons.Filled.FileDownload,
+                                enabled = current != null,
+                                modifier = Modifier.weight(1f),
                                 onClick = {
                                     val name = (track?.name ?: "track").substringBeforeLast('.')
                                         .replace(Regex("[^A-Za-z0-9 _-]"), "_")
                                     exportNotes.launch("$name-notes.md")
                                 },
-                                label = { Text("Export") },
-                                leadingIcon = { Icon(Icons.Filled.FileDownload, null, Modifier.size(16.dp)) },
-                                enabled = current != null,
-                                colors = AssistChipDefaults.assistChipColors(
-                                    labelColor = WaveCueColors.TextPrimary,
-                                ),
                             )
                         }
                     }
@@ -479,6 +469,38 @@ fun PlayerScreen(
         )
     }
 
+}
+
+@Composable
+private fun PlayerActionButton(
+    label: String,
+    icon: ImageVector,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.height(64.dp),
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, WaveCueColors.Outline),
+        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 6.dp),
+        colors = ButtonDefaults.outlinedButtonColors(
+            contentColor = WaveCueColors.TextPrimary,
+            disabledContentColor = WaveCueColors.TextSecondary,
+        ),
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.height(2.dp))
+            Text(
+                label,
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+            )
+        }
+    }
 }
 
 @Composable

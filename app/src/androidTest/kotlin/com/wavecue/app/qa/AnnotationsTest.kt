@@ -22,9 +22,9 @@ class AnnotationsTest : QaTest() {
         clickTag(TestTags.TransportToggle)
         waitUntil(5_000) { !TestHarness.isPlaying(context) }
 
-        addFlag("Drop", "0:07.500")
+        addFlag("Drop", "0:07.5")
         openSegmentsTab()
-        runCatching { waitUntilText("0:07.500", 10_000) }
+        runCatching { waitUntilText("0:07.5", 10_000) }
         runCatching { waitUntilText("Drop", 10_000) }
 
         // Open the row and edit the title through the sheet.
@@ -40,7 +40,7 @@ class AnnotationsTest : QaTest() {
         compose.onNodeWithTag(TestTags.NavPlayer).performClick()
         openSegmentsTab()
         runCatching { waitUntilText("Build", 20_000) }
-        runCatching { waitUntilText("0:07.500", 20_000) }
+        runCatching { waitUntilText("0:07.5", 20_000) }
 
         runCatching { compose.onNodeWithText("Build").performClick() }
         runCatching { waitUntilText("Edit flag") }
@@ -53,12 +53,12 @@ class AnnotationsTest : QaTest() {
     fun noteCanBeCreatedAndAppearsInItsOwnSection() {
         playTrack(TRACK_OPENING)
 
-        addNote("Check the low end", "0:10.000")
+        addNote("Check the low end", "0:10.0")
         openNotesTab()
         runCatching { waitUntilText("Notes", 20_000) }
         compose.waitForIdle()
         waitUntilText("Check the low end", 10_000)
-        waitUntilText("0:10.000", 10_000)
+        waitUntilText("0:10.0", 10_000)
         assertEquals(listOf("Check the low end"), TestHarness.noteBodies(context))
     }
 
@@ -70,8 +70,8 @@ class AnnotationsTest : QaTest() {
         clickTag(TestTags.TransportToggle)
         waitUntil(5_000) { !TestHarness.isPlaying(context) }
 
-        addFlag("Intro", "0:02.000")
-        addFlag("Verse", "0:06.000")
+        addFlag("Intro", "0:02.0")
+        addFlag("Verse", "0:06.0")
         openSegmentsTab()
         waitForTag(TestTags.SegmentsShuffle)
         if (!runCatching { waitUntilText("Intro", 20_000) }.isSuccess) {

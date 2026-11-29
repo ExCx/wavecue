@@ -19,7 +19,7 @@ class PlaybackTest : QaTest() {
         playTrack(TRACK_OPENING)
         waitUntil(15_000) { TestHarness.isPlaying(context) }
         waitUntil(20_000) { abs(durationMs() - 32_000) <= 150 }
-        assertEquals("0:32.000", textOf(TestTags.PlayerDuration).trim().removePrefix("/").trim())
+        assertEquals("0:32.0", textOf(TestTags.PlayerDuration).trim().removePrefix("/").trim())
 
         clickTag(TestTags.TransportToggle)
         waitUntil(5_000) { !TestHarness.isPlaying(context) }
